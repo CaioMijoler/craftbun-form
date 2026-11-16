@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, MouseEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
@@ -78,27 +78,60 @@ function previewPosition(clientX: number, clientY: number) {
   return { left, top, width, height };
 }
 
+// Toque (celular/tablet): prévia centralizada e menor, ocupando no máximo 82% da largura e 70% da altura.
+function centeredPreview() {
+  const width = Math.min(window.innerWidth * 0.82, window.innerHeight * 0.7 * PREVIEW_ASPECT, 420);
+  const height = width / PREVIEW_ASPECT;
+  return {
+    left: (window.innerWidth - width) / 2,
+    top: (window.innerHeight - height) / 2,
+    width,
+    height,
+  };
+}
+
+type Preview = { modo: "cursor" | "centro"; width: number; height: number };
+
 function OrbitCard({ linha }: { linha: (typeof LINHAS)[number] }) {
-  const [preview, setPreview] = useState<{ width: number; height: number } | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const left = useSpring(x, { stiffness: 500, damping: 40 });
   const top = useSpring(y, { stiffness: 500, damping: 40 });
 
-  const handleMouseEnter = (e: MouseEvent<HTMLDivElement>) => {
-    const pos = previewPosition(e.clientX, e.clientY);
+  const abrir = (modo: Preview["modo"], pos: { left: number; top: number; width: number; height: number }) => {
     x.jump(pos.left);
     y.jump(pos.top);
     left.jump(pos.left);
     top.jump(pos.top);
-    setPreview({ width: pos.width, height: pos.height });
+    setPreview({ modo, width: pos.width, height: pos.height });
   };
 
-  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+  // Mouse: a prévia ampliada segue o cursor.
+  const handlePointerEnter = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    abrir("cursor", previewPosition(e.clientX, e.clientY));
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || preview?.modo !== "cursor") return;
     const pos = previewPosition(e.clientX, e.clientY);
     x.set(pos.left);
     y.set(pos.top);
   };
+
+  const handlePointerLeave = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse") setPreview(null);
+  };
+
+  // Toque: abre centralizada; outro toque fecha. (onClick não dispara ao rolar a página com o dedo.)
+  const ultimoPonteiro = useRef<string>("mouse");
+  const handleClick = () => {
+    if (ultimoPonteiro.current === "mouse") return;
+    abrir("centro", centeredPreview());
+  };
+
+  const centro = preview?.modo === "centro";
 
   return (
     <div
@@ -106,9 +139,11 @@ function OrbitCard({ linha }: { linha: (typeof LINHAS)[number] }) {
       style={{ animationDelay: linha.delay }}
     >
       <div
-        onMouseEnter={handleMouseEnter}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={() => setPreview(null)}
+        onPointerEnter={handlePointerEnter}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        onPointerDown={(e) => (ultimoPonteiro.current = e.pointerType)}
+        onClick={handleClick}
         className="relative aspect-[6/5] w-48 cursor-zoom-in overflow-hidden rounded-xl bg-craft-black-soft shadow-lg shadow-black/50 ring-1 ring-craft-orange/30 transition-shadow duration-300 hover:shadow-2xl hover:shadow-craft-orange/30 hover:ring-craft-orange sm:w-64 lg:w-80"
       >
         <Image
@@ -123,6 +158,17 @@ function OrbitCard({ linha }: { linha: (typeof LINHAS)[number] }) {
       {typeof document !== "undefined" &&
         createPortal(
           <AnimatePresence>
+            {centro && (
+              <motion.div
+                key={`${linha.key}-fundo`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                onClick={() => setPreview(null)}
+                className="fixed inset-0 z-[99] bg-black/75 backdrop-blur-sm"
+              />
+            )}
             {preview && (
               <motion.div
                 key={linha.key}
@@ -131,8 +177,19 @@ function OrbitCard({ linha }: { linha: (typeof LINHAS)[number] }) {
                 exit={{ opacity: 0, scale: 0.85 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
                 style={{ left, top, width: preview.width, height: preview.height }}
-                className="pointer-events-none fixed z-[100] overflow-hidden rounded-2xl bg-craft-black-soft shadow-2xl shadow-black/70 ring-2 ring-craft-orange"
+                onClick={centro ? () => setPreview(null) : undefined}
+                className={`fixed z-[100] overflow-hidden rounded-2xl bg-craft-black-soft shadow-2xl shadow-black/70 ring-2 ring-craft-orange ${
+                  centro ? "cursor-pointer" : "pointer-events-none"
+                }`}
               >
+                {centro && (
+                  <span
+                    aria-hidden
+                    className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-lg leading-none text-craft-cream"
+                  >
+                    ×
+                  </span>
+                )}
                 <Image
                   src={linha.src}
                   alt=""
