@@ -17,7 +17,7 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: "Craft Bun | Pães artesanais para food service",
   description:
-    "Craft Bun é a linha de pães artesanais para hamburguerias e distribuidoras. Tradicional, Brioche e Gergelim em volume de food service. Fale com nosso time comercial.",
+    "Craft Bun é a linha de pães artesanais para hamburguerias e distribuidoras. Tradicional, Brioche, Gergelim e Australiano em volume de food service. Fale com nosso time comercial.",
   robots: "index, follow",
 };
 

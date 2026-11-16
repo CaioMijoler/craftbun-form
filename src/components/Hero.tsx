@@ -37,7 +37,7 @@ export default function Hero() {
             começa <span className="text-craft-orange">pelo pão</span>
           </h1>
           <p className="mt-6 max-w-md text-lg text-craft-cream-dim">
-            Pães artesanais Tradicional, Brioche e Gergelim, feitos em escala
+            Pães artesanais Tradicional, Brioche, Gergelim e Australiano, feitos em escala
             industrial para hamburguerias e distribuidoras que não abrem mão
             de qualidade.
           </p>

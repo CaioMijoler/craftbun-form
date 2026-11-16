@@ -72,3 +72,103 @@ html {
 .animate-orbit:hover {
   animation-play-state: paused;
 }
+
+/* ---------- Combo (refrigerante + batata) ---------- */
+
+/* Luz principal da cena: oscila devagar da esquerda, e as sombras acompanham. */
+@keyframes luz-foco {
+  0%, 100% { transform: translate(-30px, 0) scale(1); opacity: 0.85; }
+  50% { transform: translate(30px, -12px) scale(1.08); opacity: 1; }
+}
+
+@keyframes luz-sombra {
+  0%, 100% { transform: skewX(-52deg) scaleY(0.26); opacity: 0.55; }
+  50% { transform: skewX(-34deg) scaleY(0.3); opacity: 0.42; }
+}
+
+@keyframes luz-especular {
+  0%, 100% { transform: translateX(-6%); }
+  50% { transform: translateX(8%); }
+}
+
+.animate-luz-foco { animation: luz-foco 9s ease-in-out infinite; }
+.animate-luz-sombra { animation: luz-sombra 9s ease-in-out infinite; transform-origin: 50% 100%; }
+.animate-luz-especular { animation: luz-especular 9s ease-in-out infinite; }
+
+/* Gota d'água: lente com borda escura, reflexo especular e cáustica embaixo. */
+.gota {
+  position: absolute;
+  border-radius: 50% 50% 50% 50% / 55% 55% 45% 45%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0 9%, rgba(255, 255, 255, 0.25) 20%, transparent 36%),
+    radial-gradient(circle at 62% 78%, rgba(255, 235, 230, 0.55) 0 10%, transparent 34%),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.08) 0 55%, rgba(40, 0, 0, 0.35) 100%);
+  box-shadow:
+    inset -1px -1.5px 1.5px rgba(0, 0, 0, 0.35),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.35),
+    0 1px 1.5px rgba(0, 0, 0, 0.35);
+}
+
+/* Gota sobre a mesa (vista em perspectiva, mais achatada). */
+.gota-mesa {
+  position: absolute;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 38% 30%, rgba(255, 255, 255, 0.9) 0 10%, rgba(255, 255, 255, 0.2) 24%, transparent 42%),
+    radial-gradient(ellipse at 50% 60%, rgba(180, 215, 255, 0.18) 0 60%, rgba(0, 0, 0, 0.25) 100%);
+  box-shadow: inset 0 -1px 1px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+@keyframes escorrer {
+  0% { transform: translateY(0); opacity: 0; }
+  8% { opacity: 1; }
+  /* gruda, escorrega devagar e acelera */
+  35% { transform: translateY(calc(var(--escorre, 220px) * 0.12)); }
+  100% { transform: translateY(var(--escorre, 220px)); opacity: 0; }
+}
+
+.animate-escorrer { animation: escorrer var(--dur, 6s) cubic-bezier(0.5, 0, 0.9, 0.6) infinite; }
+
+@keyframes vapor {
+  0% { transform: translate(0, 10px) scale(0.6); opacity: 0; }
+  30% { opacity: var(--vapor-op, 0.35); }
+  100% { transform: translate(var(--vapor-x, -20px), -70px) scale(1.6); opacity: 0; }
+}
+
+.animate-vapor { animation: vapor var(--dur, 5s) ease-out infinite; }
+
+/* Fumaça de comida quente: fio fino que sobe ondulando, se abre e dissipa. */
+.fumaca {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  transform-origin: 50% 100%;
+  background: radial-gradient(ellipse at 50% 60%, rgba(255, 255, 255, 0.85), rgba(255, 245, 230, 0.3) 42%, transparent 70%);
+  filter: blur(4px);
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+@keyframes fumaca {
+  0% { transform: translate(0, 0) scale(0.45, 0.5) rotate(0deg); opacity: 0; }
+  15% { opacity: var(--op, 0.3); }
+  35% { transform: translate(var(--sway), -32px) scale(0.75, 0.95) rotate(var(--giro)); }
+  65% {
+    transform: translate(calc(var(--sway) * -0.7), -72px) scale(1.15, 1.25) rotate(calc(var(--giro) * -0.8));
+    opacity: calc(var(--op, 0.3) * 0.6);
+  }
+  100% { transform: translate(calc(var(--sway) * 0.9), -118px) scale(1.7, 1.45) rotate(var(--giro)); opacity: 0; }
+}
+
+.animate-fumaca { animation: fumaca var(--dur, 6s) cubic-bezier(0.3, 0.1, 0.6, 1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-luz-foco,
+  .animate-luz-sombra,
+  .animate-luz-especular,
+  .animate-escorrer,
+  .animate-vapor,
+  .animate-fumaca {
+    animation: none;
+  }
+}

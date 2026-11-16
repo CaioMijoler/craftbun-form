@@ -18,7 +18,7 @@ export default function BurgerBuilder() {
               Monte o hambúrguer perfeito com a base certa
             </h2>
             <p className="mt-5 max-w-md text-craft-cream-dim">
-              Nossas três linhas de pão foram desenvolvidas para sustentar
+              Nossas quatro linhas de pão foram desenvolvidas para sustentar
               recheios generosos sem perder estrutura, maciez e sabor — do
               primeiro ao último pedido do dia.
             </p>

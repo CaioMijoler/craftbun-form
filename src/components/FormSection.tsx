@@ -1,9 +1,10 @@
 import LeadForm from "@/components/LeadForm";
+import BurgerBuild from "@/components/BurgerBuild";
 
 export default function FormSection() {
   return (
-    <section id="formulario" className="relative bg-craft-black-soft py-24">
-      <div className="mx-auto max-w-3xl px-5">
+    <section id="formulario" className="relative overflow-x-clip bg-craft-black-soft py-24">
+      <div className="mx-auto max-w-3xl px-5 xl:max-w-6xl">
         <div className="text-center">
           <span className="text-sm font-semibold uppercase tracking-widest text-craft-orange">
             Fale com o time comercial
@@ -17,8 +18,11 @@ export default function FormSection() {
           </p>
         </div>
 
-        <div className="mt-12 rounded-3xl border border-craft-orange/20 bg-craft-black p-6 shadow-2xl shadow-black/40 sm:p-10">
-          <LeadForm />
+        <div className="mt-12 xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-12">
+          <div className="rounded-3xl border border-craft-orange/20 bg-craft-black p-6 shadow-2xl shadow-black/40 sm:p-10">
+            <LeadForm />
+          </div>
+          <BurgerBuild />
         </div>
       </div>
     </section>

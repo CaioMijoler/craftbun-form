@@ -17,6 +17,8 @@ export default function Footer() {
         </p>
         <p className="text-xs text-craft-cream-dim/60">
           © 2026 Craft Bun. Todos os direitos reservados.
+          <br />
+          CNPJ 10.642.086/0001-00
         </p>
       </div>
     </footer>

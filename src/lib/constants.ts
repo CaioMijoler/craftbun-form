@@ -13,4 +13,4 @@ export const VOLUME_MENSAL = [
   "Outro",
 ] as const;
 
-export const LINHAS_PAO = ["Tradicional", "Brioche", "Gergelim"] as const;
+export const LINHAS_PAO = ["Tradicional", "Brioche", "Gergelim", "Australiano"] as const;
