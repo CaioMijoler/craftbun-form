@@ -7,8 +7,9 @@ import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motio
 
 const LINHAS = [
   { key: "brioche", nome: "Brioche", src: "/images/linha-brioche.jpg", delay: "0s" },
-  { key: "tradicional", nome: "Tradicional", src: "/images/linha-tradicional.jpg", delay: "-11.333s" },
-  { key: "gergelim", nome: "Gergelim", src: "/images/linha-gergelim.jpg", delay: "-22.666s" },
+  { key: "tradicional", nome: "Tradicional", src: "/images/linha-tradicional.jpg", delay: "-8.5s" },
+  { key: "gergelim", nome: "Gergelim", src: "/images/linha-gergelim.jpg", delay: "-17s" },
+  { key: "australiano", nome: "Australiano", src: "/images/linha-australiano.jpg", delay: "-25.5s" },
 ];
 
 export default function ProductLines() {
@@ -135,7 +136,7 @@ function OrbitCard({ linha }: { linha: (typeof LINHAS)[number] }) {
 
   return (
     <div
-      className="absolute left-1/2 top-1/2 z-10 animate-orbit [--orbit-radius:190px] [--orbit-duration:34s] hover:z-20 sm:[--orbit-radius:240px] lg:[--orbit-radius:280px]"
+      className="absolute left-1/2 top-1/2 z-10 animate-orbit [--orbit-radius:190px] [--orbit-duration:34s] hover:z-20 sm:[--orbit-radius:240px] lg:[--orbit-radius:300px]"
       style={{ animationDelay: linha.delay }}
     >
       <div
