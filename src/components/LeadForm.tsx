@@ -2,13 +2,12 @@
 
 import { useEffect, useState, FormEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  TIPOS_ESTABELECIMENTO,
-  VOLUME_MENSAL,
-  LINHAS_PAO,
-} from "@/lib/constants";
+import { TIPOS_ESTABELECIMENTO, LINHAS_PAO } from "@/lib/constants";
+import { cnpjValido, formatarCnpj } from "@/lib/cnpj";
+import { reportarConversaoLead } from "@/lib/google-ads";
 
 type FormState = {
+  cnpj: string;
   estabelecimento: string;
   whatsapp: string;
   cidade: string;
@@ -16,12 +15,12 @@ type FormState = {
   tipos: string[];
   tipoOutro: string;
   volumeMensal: string;
-  volumeMensalOutro: string;
   linhas: string[];
   jaCompra: "" | "Sim" | "Não";
 };
 
 const INITIAL_STATE: FormState = {
+  cnpj: "",
   estabelecimento: "",
   whatsapp: "",
   cidade: "",
@@ -29,7 +28,6 @@ const INITIAL_STATE: FormState = {
   tipos: [],
   tipoOutro: "",
   volumeMensal: "",
-  volumeMensalOutro: "",
   linhas: [],
   jaCompra: "",
 };
@@ -77,6 +75,8 @@ export default function LeadForm() {
 
   const validate = (): boolean => {
     const next: Partial<Record<keyof FormState, string>> = {};
+    if (!form.cnpj.trim()) next.cnpj = "Informe o CNPJ do estabelecimento.";
+    else if (!cnpjValido(form.cnpj)) next.cnpj = "CNPJ inválido. Confira os números digitados.";
     if (!form.estabelecimento.trim()) next.estabelecimento = "Informe o nome do estabelecimento.";
     if (!form.whatsapp.trim()) next.whatsapp = "Informe um WhatsApp para contato.";
     if (!form.cidade.trim()) next.cidade = "Informe a cidade.";
@@ -84,9 +84,7 @@ export default function LeadForm() {
     if (form.tipos.length === 0) next.tipos = "Selecione ao menos um tipo de estabelecimento.";
     if (form.tipos.includes("Outra") && !form.tipoOutro.trim())
       next.tipoOutro = "Conte qual é o tipo do seu estabelecimento.";
-    if (!form.volumeMensal) next.volumeMensal = "Selecione o volume mensal.";
-    if (form.volumeMensal === "Outro" && !form.volumeMensalOutro.trim())
-      next.volumeMensalOutro = "Informe o volume mensal aproximado.";
+    if (!form.volumeMensal.trim()) next.volumeMensal = "Informe o volume mensal aproximado.";
     if (form.linhas.length === 0) next.linhas = "Selecione ao menos uma linha de pão.";
     if (!form.jaCompra) next.jaCompra = "Selecione uma opção.";
     setErrors(next);
@@ -100,14 +98,16 @@ export default function LeadForm() {
     setStatus("submitting");
 
     const payload = {
+      // Sempre com máscara (00.000.000/0000-00): é texto, nunca número — preserva zeros
+      // à esquerda e funciona com CNPJ alfanumérico.
+      cnpj: formatarCnpj(form.cnpj),
       estabelecimento: form.estabelecimento,
       whatsapp: form.whatsapp,
       cidade: form.cidade,
       estado: form.estado,
       tiposEstabelecimento: form.tipos.join(", "),
       tipoOutro: form.tipoOutro,
-      volumeMensal:
-        form.volumeMensal === "Outro" ? form.volumeMensalOutro : form.volumeMensal,
+      volumeMensal: form.volumeMensal.trim(),
       linhasInteresse: form.linhas.join(", "),
       jaCompraCraftBun: form.jaCompra,
     };
@@ -121,6 +121,7 @@ export default function LeadForm() {
           body: JSON.stringify(payload),
         });
       }
+      reportarConversaoLead();
       window.localStorage.setItem(SUBMIT_CACHE_KEY, String(Date.now()));
       setTimeout(() => {
         window.localStorage.removeItem(SUBMIT_CACHE_KEY);
@@ -155,6 +156,21 @@ export default function LeadForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-7">
+      <Field label="CNPJ do estabelecimento" error={errors.cnpj}>
+        <input
+          type="text"
+          inputMode="text"
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={18}
+          value={form.cnpj}
+          onChange={(e) => update("cnpj", formatarCnpj(e.target.value))}
+          placeholder="00.000.000/0000-00"
+          className={`${inputClass} sm:max-w-xs`}
+        />
+      </Field>
+
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Nome do estabelecimento" error={errors.estabelecimento}>
           <input
@@ -235,38 +251,13 @@ export default function LeadForm() {
       </Field>
 
       <Field label="Volume mensal de consumo de pães" error={errors.volumeMensal}>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {VOLUME_MENSAL.map((opt) => (
-            <Radio
-              key={opt}
-              name="volumeMensal"
-              label={opt}
-              checked={form.volumeMensal === opt}
-              onChange={() => update("volumeMensal", opt)}
-            />
-          ))}
-        </div>
-        <AnimatePresence>
-          {form.volumeMensal === "Outro" && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <input
-                type="text"
-                value={form.volumeMensalOutro}
-                onChange={(e) => update("volumeMensalOutro", e.target.value)}
-                placeholder="Qual é o volume mensal aproximado?"
-                className={`${inputClass} mt-3`}
-              />
-              {errors.volumeMensalOutro && (
-                <p className="mt-1 text-sm text-red-400">{errors.volumeMensalOutro}</p>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <input
+          type="text"
+          value={form.volumeMensal}
+          onChange={(e) => update("volumeMensal", e.target.value)}
+          placeholder="Ex: 3.000 pães por mês"
+          className={inputClass}
+        />
       </Field>
 
       <Field

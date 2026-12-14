@@ -21,12 +21,13 @@
  * implantações > ícone de lápis > Versão: Nova versão > Implantar.
  */
 
-const SCRIPT_VERSION = "v8-whatsapp-richtext";
+const SCRIPT_VERSION = "v9-cnpj-texto";
 
 const SHEET_NAME = "Leads";
 
 const COLUMNS = [
   "Data/Hora",
+  "CNPJ",
   "Nome do estabelecimento",
   "WhatsApp",
   "Cidade",
@@ -40,6 +41,11 @@ const COLUMNS = [
 ];
 
 const VENDEDORES = ["Carlos Kardec", "Jaime", "Fabrício"];
+
+// Colunas gravadas como TEXTO PURO (formato "@"). Sem isso, a planilha/Excel
+// converte para número: CNPJ perde zeros à esquerda ou vira notação científica
+// (1,06E+13), CNPJ alfanumérico quebra, e "3.000" no volume vira 3000 ou 3.
+const TEXT_COLUMNS = ["CNPJ", "WhatsApp", "Volume mensal de consumo"];
 
 const HEADER_BACKGROUND = "#3A2213";
 const HEADER_FONT_COLOR = "#F4E8CF";
@@ -59,6 +65,8 @@ function getOrCreateSheet_() {
     sheet.appendRow(COLUMNS);
     sheet.setFrozenRows(1);
     configurarPlanilha_(sheet);
+  } else {
+    migrarColunaCnpj_(sheet);
   }
 
   return sheet;
@@ -98,9 +106,56 @@ function configurarPlanilha_(sheet) {
 
   sheet.autoResizeColumns(1, numCols);
 
+  aplicarFormatoTexto_(sheet, lastRow);
   aplicarValidacaoVendedor_(sheet, lastRow);
   aplicarLinksWhatsApp_(sheet, lastRow);
   aplicarFiltro_(sheet, lastRow);
+}
+
+/**
+ * Planilhas criadas antes do CNPJ: insere a coluna fisicamente na posição 2
+ * (logo após "Data/Hora"), deslocando as demais. Assim as linhas antigas não
+ * ficam desalinhadas quando o cabeçalho for reescrito. Idempotente.
+ */
+function migrarColunaCnpj_(sheet) {
+  const cabecalho = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  if (cabecalho.indexOf("CNPJ") !== -1) return;
+  sheet.insertColumnBefore(2);
+  sheet.getRange(1, 2).setValue("CNPJ");
+}
+
+/** Formata as colunas de TEXT_COLUMNS como texto puro até a linha informada. */
+function aplicarFormatoTexto_(sheet, ateLinha) {
+  if (ateLinha < 2) return;
+  TEXT_COLUMNS.forEach((nome) => {
+    const col = COLUMNS.indexOf(nome) + 1;
+    sheet.getRange(2, col, ateLinha - 1, 1).setNumberFormat("@");
+  });
+}
+
+/**
+ * Impede que texto digitado pelo usuário vire fórmula (ex.: "=HYPERLINK(...)",
+ * "+5511...", "-"), o que quebraria a célula ou executaria fórmula na planilha.
+ * O apóstrofo inicial força texto e não aparece na célula.
+ */
+function textoSeguro_(valor) {
+  const texto = String(valor == null ? "" : valor).trim();
+  return /^[=+@-]/.test(texto) ? "'" + texto : texto;
+}
+
+/**
+ * Para colunas já formatadas como texto puro (TEXT_COLUMNS): não precisa do
+ * apóstrofo (ele poderia ficar visível); só remove um "=" inicial por segurança.
+ */
+function textoPuro_(valor) {
+  return String(valor == null ? "" : valor).trim().replace(/^=+/, "");
+}
+
+/** Normaliza o CNPJ (numérico ou alfanumérico) para 00.000.000/0000-00. */
+function formatarCnpj_(valor) {
+  const c = String(valor || "").toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 14);
+  if (c.length !== 14) return c;
+  return c.slice(0, 2) + "." + c.slice(2, 5) + "." + c.slice(5, 8) + "/" + c.slice(8, 12) + "-" + c.slice(12);
 }
 
 /** Coloca um dropdown com os vendedores na coluna "Vendedor", só nas linhas com dado. */
@@ -213,23 +268,37 @@ function doPost(e) {
     }
 
     const data = JSON.parse(e.postData.contents);
-    const sheet = getOrCreateSheet_();
 
-    sheet.appendRow([
-      new Date(),
-      data.estabelecimento || "",
-      data.whatsapp || "",
-      data.cidade || "",
-      data.estado || "",
-      data.tiposEstabelecimento || "",
-      data.tipoOutro || "",
-      data.volumeMensal || "",
-      data.linhasInteresse || "",
-      data.jaCompraCraftBun || "",
-      "",
-    ]);
+    // Evita que dois envios simultâneos escrevam na mesma linha.
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      const sheet = getOrCreateSheet_();
+      const linha = sheet.getLastRow() + 1;
 
-    configurarPlanilha_(sheet);
+      // O formato texto precisa estar na célula ANTES de gravar o valor;
+      // depois de convertido para número, os zeros à esquerda já se perderam.
+      aplicarFormatoTexto_(sheet, linha);
+
+      sheet.getRange(linha, 1, 1, COLUMNS.length).setValues([[
+        new Date(),
+        formatarCnpj_(data.cnpj),
+        textoSeguro_(data.estabelecimento),
+        textoPuro_(data.whatsapp),
+        textoSeguro_(data.cidade),
+        textoSeguro_(data.estado),
+        textoSeguro_(data.tiposEstabelecimento),
+        textoSeguro_(data.tipoOutro),
+        textoPuro_(data.volumeMensal),
+        textoSeguro_(data.linhasInteresse),
+        textoSeguro_(data.jaCompraCraftBun),
+        "",
+      ]]);
+
+      configurarPlanilha_(sheet);
+    } finally {
+      lock.releaseLock();
+    }
 
     return jsonResponse_({ result: "success" });
   } catch (error) {

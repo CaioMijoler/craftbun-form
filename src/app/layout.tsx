@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Poppins } from "next/font/google";
+import Script from "next/script";
+import { GTM_ID } from "@/lib/google-ads";
 import "./globals.css";
 
 const bebas = Bebas_Neue({
@@ -29,6 +31,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-craft-black text-craft-cream">
         {children}
+
+        {/* Tag do Google (Google Ads). Só em produção, para testes locais não contarem conversões. */}
+        {process.env.NODE_ENV === "production" && (
+          <>
+            <Script id="google-tag-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+window.gtag = gtag;
+gtag('js', new Date());`}
+            </Script>
+            <Script
+              id="google-tag"
+              src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`}
+              strategy="afterInteractive"
+            />
+          </>
+        )}
       </body>
     </html>
   );
